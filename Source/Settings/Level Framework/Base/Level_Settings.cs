@@ -16,78 +16,49 @@ namespace Mastery.Core.Settings.Level_Framework.Base
 
         public Level_Action_Extension ActionBase;
 
-        public virtual ILevel_Base IGetConfig(string defName)
-        {
-            return null;
-        }
+        public virtual ILevel_Base IGetConfig(string defName) => null;
 
-        public virtual bool ActiveConfig(string defName)
-        {
-            return false;
-        }
+        public virtual bool ActiveConfig(string defName) => false;
 
-        public virtual bool HasConfig(string defName)
-        {
-            return false;
-        }
+        public virtual bool HasConfig(string defName) => false;
 
-        public virtual TaggedString GetLabelCap(string defName)
-        {
-            return defName.CapitalizeFirst();
-        }
+        public virtual TaggedString GetLabelCap(string defName) => defName.CapitalizeFirst();
 
-        public virtual void Initilize()
-        {
-            Level_Settings_Manager.AddSettings(LevelKey, this);
-        }
+        public virtual void Initilize() => Level_Settings_Manager.AddSettings(LevelKey, this);
 
-        public bool ActiveOnThing(ThingWithComps thing)
-        {
-            return Active && thing != null && thing.HasComp<Level_Comp_Manager>() && thing.GetComp<Level_Comp_Manager>().Comps.ContainsKey(LevelKey);
-        }
+        public bool ActiveOnThing(ThingWithComps thing) => Active && thing != null && thing.HasComp<Level_Comp_Manager>() && thing.GetComp<Level_Comp_Manager>().Comps.ContainsKey(LevelKey);
 
         public bool ActiveOnThing(ThingWithComps thing, string defName)
         {
-            var activeOnThing = ActiveOnThing(thing);
-
-            if (ActiveConfig(defName) == true)
-            {
-                return activeOnThing;
-            }
-
-            return false;
+            return ActiveConfig(defName) && ActiveOnThing(thing);
         }
 
         protected bool ActiveOnThing<TComp>(ThingWithComps thing, out TComp comp) where TComp : Level_Comp
         {
-            var state = ActiveOnThing(thing);
-
-            if (state == true)
-            {
-                comp = thing.GetComp<Level_Comp_Manager>().Comps[LevelKey] as TComp;
-            }
-            else
+            if (!ActiveOnThing(thing))
             {
                 comp = null;
+
+                return false;
             }
 
-            return state;
+            comp = thing.GetComp<Level_Comp_Manager>().Comps[LevelKey] as TComp;
+
+            return true;
         }
 
         protected bool ActiveOnThing<TComp>(ThingWithComps thing, string defName, out TComp comp) where TComp : Level_Comp
         {
-            var state = ActiveOnThing(thing, defName);
-
-            if (state == true)
-            {
-                comp = thing.GetComp<Level_Comp_Manager>().Comps[LevelKey] as TComp;
-            }
-            else
+            if (!ActiveOnThing(thing, defName))
             {
                 comp = null;
+
+                return false;
             }
 
-            return state;
+            comp = thing.GetComp<Level_Comp_Manager>().Comps[LevelKey] as TComp;
+
+            return true;
         }
 
         public virtual void ExposeData()

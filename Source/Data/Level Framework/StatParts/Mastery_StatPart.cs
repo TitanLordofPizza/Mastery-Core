@@ -2,7 +2,9 @@
 using Verse;
 
 using Mastery.Core.Utility;
+
 using Mastery.Core.Data.Level_Framework.Comps;
+
 using Mastery.Core.Settings.Level_Framework;
 
 namespace Mastery.Core.Data.Level_Framework.StatParts
@@ -17,37 +19,35 @@ namespace Mastery.Core.Data.Level_Framework.StatParts
 
         public override void TransformValue(StatRequest req, ref float val)
         {
-            if (pawn != null)
-            {
-                val = pawn.GetComp<Level_Comp_Manager>().CalculateField(LevelKey, req.Thing.def.defName, field, val);
-            }
+            if (pawn == null) return;
+
+            val = pawn.GetComp<Level_Comp_Manager>().CalculateField(LevelKey, req.Thing.def.defName, field, val);
         }
 
         public override string ExplanationPart(StatRequest req)
         {
-            if (pawn != null)
+            if (pawn == null) return string.Empty;
+
+            var config = Level_Settings_Manager.Instances[LevelKey].IGetConfig(req.Thing.def.defName);
+
+            var curve = ClassUtility.GetField<UtilityCurve>(config, $"{field}Curve");
+
+            var type = ClassUtility.GetField<OperationType>(config, $"{field}Type");
+
+            var symbol = type == OperationType.Additive ? "+" : type == OperationType.Subtractive ? "-" :
+                type == OperationType.Multiplicative ? "*" : type == OperationType.Divisive ? "/" : type == OperationType.Equative ? "=" : "";
+
+
+            var evaluation = curve.Evaluate(pawn.GetComp<Level_Comp_Manager>().Comps[LevelKey].GetOrAdd(req.Thing.def.defName).level);
+
+            var value = curve.Percentage ? req.Thing.GetStatValue(parentStat) * evaluation : evaluation; //I think this will be inaccurate but idk.
+
+            if (value != 0)
             {
-                var config = Level_Settings_Manager.Instances[LevelKey].IGetConfig(req.Thing.def.defName);
-
-                var curve = ClassUtility.GetField<UtilityCurve>(config, $"{field}Curve");
-
-                var type = ClassUtility.GetField<OperationType>(config, $"{field}Type");
-
-                var symbol = type == OperationType.Additive ? "+" : type == OperationType.Subtractive ? "-" :
-                    type == OperationType.Multiplicative ? "*" : type == OperationType.Divisive ? "/" : "";
-
-
-                var evaluation = curve.Evaluate(pawn.GetComp<Level_Comp_Manager>().Comps[LevelKey].GetOrAdd(req.Thing.def.defName).level);
-
-                var value = curve.Percentage ? req.Thing.GetStatValue(parentStat) * evaluation : evaluation; //I think this will be inaccurate but idk.
-
-                if (value != 0)
-                {
-                    return $"{$"{LevelKey}_{field}".Translate()}: {symbol}{value}";
-                }
+                return $"{$"{LevelKey}_{field}".Translate()}: {symbol}{value}";
             }
 
-            return "";
+            return string.Empty;
         }
     }
 }

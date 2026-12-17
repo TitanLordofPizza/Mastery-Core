@@ -10,7 +10,9 @@ using Mastery.Core.Settings.Level_Framework.Base;
 
 namespace Mastery.Core.Settings.Level_Framework.Defs
 {
-    public class Def_Level_Settings<TComp, TDef> : Level_Settings where TComp : Level_Comp where TDef : LevelDef, IDuplicable<TDef>
+    public class Def_Level_Settings<TComp, TDef> : Level_Settings
+        where TComp : Level_Comp
+        where TDef : LevelDef, IDuplicable<TDef>
     {
         public Dictionary<string, Level_Config<TDef>> Configs = new Dictionary<string, Level_Config<TDef>>();
         public Dictionary<string, TDef> tempDefs = new Dictionary<string, TDef>();
@@ -33,37 +35,28 @@ namespace Mastery.Core.Settings.Level_Framework.Defs
             tempDefs?.Add(def.defName, def);
         }
 
-        public override bool HasConfig(string defName)
-        {
-            return Configs?.ContainsKey(defName) == true;
-        }
+        public override bool HasConfig(string defName) => Configs?.ContainsKey(defName) == true;
 
         public TDef GetConfig(string defName)
         {
+            if (defName.NullOrEmpty()) return null;
+
+            Level_Config<TDef> config = null;
+            Configs?.TryGetValue(defName, out config);
+
+            if (config?.Value != null && config.Override == true)
+            {
+                return config.Value;
+            }
+
             TDef def = null;
 
-            if (defName.NullOrEmpty() == false)
-            {
-                Level_Config<TDef> config = null;
-                Configs?.TryGetValue(defName, out config);
-
-                if (config?.Value != null && config.Override == true)
-                {
-                    def = config.Value;
-                }
-                else
-                {
-                    tempDefs?.TryGetValue(defName, out def);
-                }
-            }
+            tempDefs?.TryGetValue(defName, out def);
 
             return def;
         }
 
-        public override ILevel_Base IGetConfig(string defName)
-        {
-            return GetConfig(defName);
-        }
+        public override ILevel_Base IGetConfig(string defName) => GetConfig(defName);
 
         public override TaggedString GetLabelCap(string defName)
         {
@@ -81,20 +74,11 @@ namespace Mastery.Core.Settings.Level_Framework.Defs
 
         #region Active
 
-        public override bool ActiveConfig(string defName)
-        {
-            return HasConfig(defName) && Configs[defName].IsEnabled;
-        }
+        public override bool ActiveConfig(string defName) => HasConfig(defName) && Configs[defName].IsEnabled;
 
-        public bool ActiveOnThing(ThingWithComps thing, out TComp comp)
-        {
-            return ActiveOnThing<TComp>(thing, out comp);
-        }
+        public bool ActiveOnThing(ThingWithComps thing, out TComp comp) => ActiveOnThing<TComp>(thing, out comp);
 
-        public bool ActiveOnThing(ThingWithComps thing, string defName, out TComp comp)
-        {
-            return ActiveOnThing<TComp>(thing, defName, out comp);
-        }
+        public bool ActiveOnThing(ThingWithComps thing, string defName, out TComp comp) => ActiveOnThing<TComp>(thing, defName, out comp);
 
         #endregion
 
@@ -102,8 +86,7 @@ namespace Mastery.Core.Settings.Level_Framework.Defs
         {
             Scribe_Collections.Look(ref Configs, "configs", LookMode.Value, LookMode.Deep);
 
-            if (Configs == null)
-                Configs = new Dictionary<string, Level_Config<TDef>>();
+            if (Configs == null) Configs = new Dictionary<string, Level_Config<TDef>>();
         }
     }
 }

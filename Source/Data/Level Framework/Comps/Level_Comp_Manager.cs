@@ -14,21 +14,17 @@ namespace Mastery.Core.Data.Level_Framework.Comps
         {
             var actionKeys = new List<string>();
 
-            if (def.modExtensions != null)
+            if (def.modExtensions == null) return actionKeys;
+
+            foreach (var _extension in def.modExtensions)
             {
-                foreach (var _extension in def.modExtensions)
+                if (_extension == null || !(_extension is Level_Action_Extension extension)) continue;
+
+                actionKeys.Add(extension.LevelKey);
+
+                if (Comps.ContainsKey(extension.LevelKey))
                 {
-                    if (_extension != null && _extension is Level_Action_Extension)
-                    {
-                        var extension = _extension as Level_Action_Extension;
-
-                        actionKeys.Add(extension.LevelKey);
-
-                        if (Comps.ContainsKey(extension.LevelKey))
-                        {
-                            Comps[extension.LevelKey].ActionEvent(def, extension, states);
-                        }
-                    }
+                    Comps[extension.LevelKey].ActionEvent(def, extension, states);
                 }
             }
 

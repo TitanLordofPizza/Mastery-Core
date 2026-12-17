@@ -7,59 +7,62 @@ namespace Mastery.Core.Utility
         public static float RoundUp(float value, int decimalPoint)
         {
             float scale = Mathf.Pow(10, decimalPoint);
+
             return Mathf.Ceil(value * scale) / scale;
         }
 
-        public static int OperateInt(int value, int adjust, OperationType operation)
+        public static int OperateInt(int value, int operation, OperationType type)
         {
-            if (operation == OperationType.Additive)
+            if (type == OperationType.Additive)
             {
-                value += adjust;
+                value += operation;
             }
-            else if (operation == OperationType.Subtractive)
+            else if (type == OperationType.Subtractive)
             {
-                value -= adjust;
+                value -= operation;
             }
-            else if (operation == OperationType.Multiplicative)
+            else if (type == OperationType.Multiplicative)
             {
-                value *= adjust;
+                value *= operation;
             }
-            else if (operation == OperationType.Divisive)
+            else if (type == OperationType.Divisive)
             {
-                value /= adjust;
+                value /= operation;
+            }
+            else if (type == OperationType.Equative)
+            {
+                value = operation;
             }
 
             return value;
         }
 
-        public static float OperateFloat(float value, float adjust, OperationType operation)
+        public static float OperateFloat(float value, float operation, OperationType type)
         {
-            if (operation == OperationType.Additive)
+            if (type == OperationType.Additive)
             {
-                value += adjust;
+                value += operation;
             }
-            else if (operation == OperationType.Subtractive)
+            else if (type == OperationType.Subtractive)
             {
-                value -= adjust;
+                value -= operation;
             }
-            else if (operation == OperationType.Multiplicative)
+            else if (type == OperationType.Multiplicative)
             {
-                value *= adjust;
+                value *= operation;
             }
-            else if (operation == OperationType.Divisive)
+            else if (type == OperationType.Divisive)
             {
-                value /= adjust;
+                value /= operation;
+            }
+            else if (type == OperationType.Equative)
+            {
+                value = operation;
             }
 
             return value;
         }
     }
 
-    public enum OperationType
-    {
-        Additive,
-        Subtractive,
-        Multiplicative,
-        Divisive
-    }
+    public enum OperationType { Additive = 0, Subtractive = 1, Multiplicative = 2, Divisive = 3, Equative = 4 }
 }

@@ -5,11 +5,14 @@ using RimWorld;
 using Verse;
 
 using Mastery.Core.Utility;
-using Mastery.Core.Data.Level_Framework.Data;
+
 using Mastery.Core.Data.Level_Framework.Data.Extensions;
 using Mastery.Core.Data.Level_Framework.Extensions;
-using Mastery.Core.UI.Tabs;
+using Mastery.Core.Data.Level_Framework.Data;
+
 using Mastery.Core.Settings.Level_Framework;
+
+using Mastery.Core.UI.Tabs;
 
 namespace Mastery.Core.Data.Level_Framework.Comps
 {
@@ -59,47 +62,46 @@ namespace Mastery.Core.Data.Level_Framework.Comps
 
         public virtual void GenerateEntries() //This is only meant for Generation Related Functions. 
         {
-            if (Entries != null)
+            if (Entries is null || Entries.Count == 0) return;
+
+            int majorPassions = 0;
+            int minorPassions = 0;
+
+            float rand = 5f + Mathf.Clamp(Rand.Gaussian(), -4f, 4f);
+
+            while (rand >= 1f)
             {
-                int majorPassions = 0;
-                int minorPassions = 0;
-
-                float rand = 5f + Mathf.Clamp(Rand.Gaussian(), -4f, 4f);
-
-                while (rand >= 1f)
+                if (rand >= 1.5f && Rand.Bool)
                 {
-                    if (rand >= 1.5f && Rand.Bool)
-                    {
-                        majorPassions++;
-                        rand -= 1.5f;
-                    }
-                    else
-                    {
-                        minorPassions++;
-                        rand -= 1f;
-                    }
+                    majorPassions++;
+                    rand -= 1.5f;
                 }
-
-                foreach (var entryKey in Entries.Keys)
+                else
                 {
-                    var entry = Entries[entryKey];
+                    minorPassions++;
+                    rand -= 1f;
+                }
+            }
 
-                    var config = Level_Settings_Manager.Instances[LevelKey].IGetConfig(entryKey);
+            foreach (var entryKey in Entries.Keys)
+            {
+                var entry = Entries[entryKey];
 
-                    entry.level = (int)(config.ExpCurve.MaxX * Rand.ByCurve(generationLevelCurve));
+                var config = Level_Settings_Manager.Instances[LevelKey].IGetConfig(entryKey);
 
-                    if (majorPassions > 0)
-                    {
-                        entry.passion = Passion.Major;
+                entry.level = (int)(config.ExpCurve.MaxX * Rand.ByCurve(generationLevelCurve));
 
-                        majorPassions--;
-                    }
-                    else if (minorPassions > 0)
-                    {
-                        entry.passion = Passion.Minor;
+                if (majorPassions > 0)
+                {
+                    entry.passion = Passion.Major;
 
-                        minorPassions--;
-                    }
+                    majorPassions--;
+                }
+                else if (minorPassions > 0)
+                {
+                    entry.passion = Passion.Minor;
+
+                    minorPassions--;
                 }
             }
         }
@@ -126,25 +128,15 @@ namespace Mastery.Core.Data.Level_Framework.Comps
             {
                 var evaluation = config.ExpCalculated(entry.level); //Get Required Exp.
 
-                if (entry.level < config.ExpCurve.MaxX) //Can it use the Exp?
-                {
-                    if (entry.exp >= evaluation) // Does it have Enough Exp?
-                    {
-                        entry.level++; //Level Up.
+                if (entry.level >= config.ExpCurve.MaxY) break; //Can It No longer Level Up? If So Stop.
 
-                        entry.exp = Mathf.Min(entry.exp - evaluation); //Take away Used Exp.
+                if (entry.exp < evaluation) break; // Does It Not Have Enough Exp? If So Stop.
 
-                        leveledUp = true;
-                    }
-                    else
-                    {
-                        break; //Stop Loop Can't Level Up.
-                    }
-                }
-                else
-                {
-                    break; //Stop Loop Can't Level Up.
-                }
+                entry.level++; //Level Up.
+
+                entry.exp = Mathf.Min(entry.exp - evaluation); //Take away Used Exp.
+
+                leveledUp = true;
             }
 
             return leveledUp;
@@ -176,11 +168,9 @@ namespace Mastery.Core.Data.Level_Framework.Comps
 
         #region UI
 
-        public bool HasTab()
-        {
-            return Tab != null && Level_Settings_Manager.Instances[LevelKey].Active == true
+        public bool HasTab() => Tab != null && Level_Settings_Manager.Instances[LevelKey].Active == true
                 && Level_Settings_Manager.Instances[LevelKey].TabActive == true && Entries.Count > 0;
-        }
+
 
         public string GetDescription(string defName, bool Mastery = false)
         {

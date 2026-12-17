@@ -7,48 +7,29 @@ namespace Mastery.Core.Utility
 {
     public static class ClassUtility
     {
-        public static T GetRecursiveField<T>(object value, string[] fields)
-        {
-            object fieldValue = value;
-
-            foreach (var field in fields)
-            {
-                fieldValue = fieldValue.GetType().GetField(field).GetValue(fieldValue);
-            }
-
-            return (T)fieldValue;
-        }
-
-        public static T GetField<T>(object value, string field)
-        {
-            return (T)value.GetType().GetField(field).GetValue(value);
-        }
+        public static T GetField<T>(object value, string field) => (T)value.GetType().GetField(field).GetValue(value);
 
         #region Class Copy
 
-        public static T CopyClass<T>(T obj)
-        {
-            var objectCopy = ObjectCopy(obj);
-            return (T)objectCopy;
-        }
+        public static T CopyClass<T>(T obj) => (T)CopyObject(obj);
 
-        private static object ObjectCopy(object obj)
+        private static object CopyObject(object obj)
         {
             var type = obj.GetType();
 
-            var objectCopy = Activator.CreateInstance(type);
+            var copyObject = Activator.CreateInstance(type, nonPublic: true);
 
-            foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.FlattenHierarchy))
+            foreach (FieldInfo fieldInfo in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.FlattenHierarchy))
             {
-                var value = field.GetValue(obj);
+                var value = fieldInfo.GetValue(obj);
 
                 if (value == null) continue; // If Value is Null Skip.
 
-                if (field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(List<>)) //Is the Value a List?
-                {
-                    var listType = field.FieldType;
+                Type fieldType = fieldInfo.FieldType;
 
-                    var listCopy = (IList)Activator.CreateInstance(listType);
+                if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(List<>)) //Is the Value a List?
+                {
+                    IList listCopy = (IList)Activator.CreateInstance(fieldType);
 
                     foreach (var item in (IEnumerable)value)
                     {
@@ -64,13 +45,11 @@ namespace Mastery.Core.Utility
 
                     value = listCopy;
                 }
-                else if (field.FieldType.IsArray) //Is the Value a Array?
+                else if (fieldType.IsArray) //Is the Value a Array?
                 {
-                    Type elementType = field.FieldType.GetElementType();
+                    Type elementType = fieldType.GetElementType();
 
-                    var array = value as Array;
-
-                    if (array != null)
+                    if (value is Array array)
                     {
                         var arrayCopy = Array.CreateInstance(elementType, array.Length);
 
@@ -89,14 +68,9 @@ namespace Mastery.Core.Utility
                         value = arrayCopy;
                     }
                 }
-                else if (HasDefaultConstructor(field.FieldType) == false && field.FieldType.IsClass
-                    && field.FieldType != typeof(string) && field.FieldType != typeof(UnityEngine.Texture2D)
-                    && field.FieldType != typeof(Type) && field.FieldType != typeof(Verse.ModContentPack)
-                    || field.FieldType == typeof(Verse.VerbProperties))
-                {
-                    value = CopyClass(value);
-                }
-                else if (field.FieldType == typeof(UtilityCurve))
+                else if (HasDefaultConstructor(fieldType) == false && fieldType.IsClass && fieldType != typeof(string) && fieldType != typeof(UnityEngine.Texture2D)
+                    && fieldType != typeof(Type) && fieldType != typeof(Verse.ModContentPack) || fieldType == typeof(Verse.VerbProperties)) value = CopyClass(value);
+                else if (fieldType == typeof(UtilityCurve))
                 {
                     var oldCurve = (UtilityCurve)value;
 
@@ -113,10 +87,10 @@ namespace Mastery.Core.Utility
                     value = newCurve;
                 }
 
-                field.SetValue(objectCopy, value);
+                fieldInfo.SetValue(copyObject, value);
             }
 
-            return objectCopy;
+            return copyObject;
         }
 
         private static bool HasDefaultConstructor(Type type)
